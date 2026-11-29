@@ -12,6 +12,12 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "listbench/extras").setMethodCallHandler { call, result ->
             when (call.method) {
+                // when the process started on the monotonic clock (uptimeMillis, SurfaceFlinger's clock), the same way
+                "startMono" -> {
+                    val fields = File("/proc/self/stat").readText().substringAfterLast(')').trim().split(' ')
+                    val since = SystemClock.elapsedRealtime() - fields[19].toLong() * 10
+                    result.success(SystemClock.uptimeMillis() - since)
+                }
                 // ms since the process started: /proc/self/stat start time (clock ticks since boot, 10 ms) against
                 // the boot clock, the same way the Rust twin reads it
                 "sinceStart" -> {

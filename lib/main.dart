@@ -17,6 +17,8 @@ Future<void> main() async {
   WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) async {
     final ms = await const MethodChannel('listbench/extras').invokeMethod<int>('sinceStart');
     Probe.log('startup kind=flutter firstFrameMs=$ms');
+    final mono = await const MethodChannel('listbench/extras').invokeMethod<int>('startMono');
+    Probe.log('startMono kind=flutter ms=$mono');
   });
 }
 
