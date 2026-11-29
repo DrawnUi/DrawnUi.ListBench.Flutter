@@ -248,6 +248,14 @@ class BenchAutoRun {
       final m = await const MethodChannel('listbench/extras').invokeMapMethod<String, String?>('get');
       mode = m?['BENCH_AUTORUN'];
       uneven = m?['BENCH_ROWS'] == 'uneven';
+      if (mode == null) {
+        // launched from the icon: the phone setting the DrawnUI twin reads (view,even opens the list)
+        final s = await const MethodChannel('listbench/extras').invokeMethod<String>('setting') ?? '';
+        if (s.startsWith('view')) {
+          mode = 'view';
+          uneven = s.contains('uneven');
+        }
+      }
     } on MissingPluginException {
       // no host side (other platforms): menu only
     }

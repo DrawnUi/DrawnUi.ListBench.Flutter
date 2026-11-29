@@ -13,6 +13,13 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "listbench/extras").setMethodCallHandler { call, result ->
             when (call.method) {
                 // when the process started on the monotonic clock (uptimeMillis, SurfaceFlinger's clock), the same way
+                // the phone setting the DrawnUI twin reads (adb shell setprop debug.listbench view,even): a launch from
+                // the icon carries no extras
+                "setting" -> {
+                    // read in-process (no getprop process: that would cost the start tens of ms)
+                    val get = Class.forName("android.os.SystemProperties").getMethod("get", String::class.java)
+                    result.success(get.invoke(null, "debug.listbench") as String)
+                }
                 "startMono" -> {
                     val fields = File("/proc/self/stat").readText().substringAfterLast(')').trim().split(' ')
                     val since = SystemClock.elapsedRealtime() - fields[19].toLong() * 10
