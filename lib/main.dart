@@ -39,7 +39,9 @@ class ListBenchApp extends StatelessWidget {
         // the list with one cold run and no protocol: to look at it and to time the start
         'view' => ListPage(uneven: uneven),
         'loadmore' => LoadMorePage(uneven: uneven, autorun: true),
-        _ => const _Menu(),
+        'menu' => const _Menu(),
+        // launched from its icon: the list, as BenchDrawnUI opens it (one cold run, no protocol)
+        _ => const ListPage(uneven: false),
       },
     );
   }
