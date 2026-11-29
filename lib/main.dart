@@ -39,9 +39,7 @@ class ListBenchApp extends StatelessWidget {
         // the list with one cold run and no protocol: to look at it and to time the start
         'view' => ListPage(uneven: uneven),
         'loadmore' => LoadMorePage(uneven: uneven, autorun: true),
-        'menu' => const _Menu(),
-        // launched from its icon: the list, as BenchDrawnUI opens it (one cold run, no protocol)
-        _ => const ListPage(uneven: false),
+        _ => const _Menu(),
       },
     );
   }
@@ -69,11 +67,11 @@ class _Menu extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: p.page,
-      appBar: AppBar(title: const Text('ListBench Flutter')),
+      appBar: AppBar(title: const Text('Benchmarks Flutter')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('10,000 rows, the same data and look as the DrawnUI ListBench.',
+          Text('10,000 rows, same data and look in DrawnUI and Flutter.',
               style: TextStyle(color: p.text.withValues(alpha: 0.75))),
           const SizedBox(height: 16),
           Column(
