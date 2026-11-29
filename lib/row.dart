@@ -18,6 +18,10 @@ class RowPalette {
       MediaQuery.platformBrightnessOf(context) == Brightness.dark ? dark : light;
 }
 
+/// Line height as a multiple of the font size: DrawnUI's labels (ascent + descent of the font, no extra line gap),
+/// so the row is as tall as in the DrawnUI lists (80 points with its 8-point gap).
+const _lineHeight = 1.16;
+
 class RichRow extends StatelessWidget {
   final BenchmarkItem item;
   final bool withBio;
@@ -42,7 +46,7 @@ class RichRow extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: item.avatarColor, shape: BoxShape.circle),
                 child: Text(item.initials,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
+                    style: const TextStyle(height: _lineHeight, fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -51,9 +55,9 @@ class RichRow extends StatelessWidget {
                   spacing: 3,
                   children: [
                     Text(item.title,
-                        maxLines: 1, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: text)),
-                    Text(item.email, maxLines: 1, style: TextStyle(fontSize: 11, color: text.withValues(alpha: 0.7))),
-                    if (withBio) Text(item.bio, style: TextStyle(fontSize: 12, color: text.withValues(alpha: 0.85))),
+                        maxLines: 1, style: TextStyle(height: _lineHeight, fontSize: 15, fontWeight: FontWeight.bold, color: text)),
+                    Text(item.email, maxLines: 1, style: TextStyle(height: _lineHeight, fontSize: 11, color: text.withValues(alpha: 0.7))),
+                    if (withBio) Text(item.bio, style: TextStyle(height: _lineHeight, fontSize: 12, color: text.withValues(alpha: 0.85))),
                     Row(spacing: 4, children: [_pill(item.tag1), _pill(item.tag2)]),
                   ],
                 ),
@@ -68,10 +72,10 @@ class RichRow extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                       child: Text(item.scoreText,
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
+                          style: const TextStyle(height: _lineHeight, fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
                     ),
                   ),
-                  Text(item.department, style: TextStyle(fontSize: 10, color: text.withValues(alpha: 0.75))),
+                  Text(item.department, style: TextStyle(height: _lineHeight, fontSize: 10, color: text.withValues(alpha: 0.75))),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     spacing: 5,
@@ -80,7 +84,7 @@ class RichRow extends StatelessWidget {
                         decoration: BoxDecoration(color: item.statusColor, shape: BoxShape.circle),
                         child: const SizedBox(width: 8, height: 8),
                       ),
-                      Text(item.statusLabel, style: TextStyle(fontSize: 10, color: text)),
+                      Text(item.statusLabel, style: TextStyle(height: _lineHeight, fontSize: 10, color: text)),
                     ],
                   ),
                 ],
@@ -96,7 +100,7 @@ class RichRow extends StatelessWidget {
         decoration: BoxDecoration(color: p.pill, borderRadius: BorderRadius.circular(9)),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-          child: Text(label, style: TextStyle(fontSize: 10, color: p.onPill)),
+          child: Text(label, style: TextStyle(height: _lineHeight, fontSize: 10, color: p.onPill)),
         ),
       );
 }
