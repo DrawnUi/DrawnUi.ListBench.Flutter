@@ -93,7 +93,7 @@ class _LoadMorePageState extends State<LoadMorePage> {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Text(_status, style: TextStyle(fontSize: 13, color: p.text)),
+            child: SizedBox(height: 20, child: Align(alignment: Alignment.centerLeft, child: Text(_status, maxLines: 1, style: TextStyle(fontSize: 13, color: p.text)))),
           ),
           Expanded(
             child: ListView.builder(

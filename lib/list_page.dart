@@ -93,6 +93,8 @@ class _StatsHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = p.text;
     return Container(
+      // one height in every run and in the other apps: the list gets the same room whatever the numbers say
+      height: 166,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(color: p.header, borderRadius: BorderRadius.circular(16)),
@@ -109,8 +111,8 @@ class _StatsHeader extends StatelessWidget {
               Text(vm.runLabel, style: TextStyle(fontSize: 12, color: t)),
             ],
           ),
-          Text(vm.throughput, style: TextStyle(fontSize: 12, color: t)),
-          Text(vm.phases, style: TextStyle(fontSize: 12, color: t.withValues(alpha: 0.8))),
+          Text(vm.throughput, maxLines: 1, style: TextStyle(fontSize: 12, color: t)),
+          Text(vm.phases, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: t.withValues(alpha: 0.8))),
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: SizedBox(

@@ -1,6 +1,7 @@
 // Flutter twin of DrawnUi.ListBench: the same 10k rich-row list, the same runs and the same LISTBENCH log lines,
 // so its numbers sit next to the DrawnUI and CollectionView ones from the same phone.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'list_page.dart';
 import 'loadmore_page.dart';
@@ -12,6 +13,11 @@ Future<void> main() async {
   Probe.start();
   await BenchAutoRun.read();
   runApp(const ListBenchApp());
+  // startup: process start to the end of the first frame (rasterized), on the boot clock
+  WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) async {
+    final ms = await const MethodChannel('listbench/extras').invokeMethod<int>('sinceStart');
+    Probe.log('startup kind=flutter firstFrameMs=$ms');
+  });
 }
 
 class ListBenchApp extends StatelessWidget {
@@ -30,6 +36,8 @@ class ListBenchApp extends StatelessWidget {
       darkTheme: theme(Brightness.dark),
       home: switch (mode) {
         'list' => ListPage(uneven: uneven, autorun: true),
+        // the list with one cold run and no protocol: to look at it and to time the start
+        'view' => ListPage(uneven: uneven),
         'loadmore' => LoadMorePage(uneven: uneven, autorun: true),
         _ => const _Menu(),
       },

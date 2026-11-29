@@ -1,19 +1,32 @@
 package com.drawnui.listbench_flutter
 
+import android.os.SystemClock
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
 /** Hands the launch extras (adb shell am start ... -e BENCH_AUTORUN list -e BENCH_ROWS uneven) to Dart. */
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "listbench/extras").setMethodCallHandler { _, result ->
-            val extras = intent?.extras
-            result.success(mapOf(
-                "BENCH_AUTORUN" to extras?.getString("BENCH_AUTORUN"),
-                "BENCH_ROWS" to extras?.getString("BENCH_ROWS"),
-            ))
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "listbench/extras").setMethodCallHandler { call, result ->
+            when (call.method) {
+                // ms since the process started: /proc/self/stat start time (clock ticks since boot, 10 ms) against
+                // the boot clock, the same way the Rust twin reads it
+                "sinceStart" -> {
+                    val fields = File("/proc/self/stat").readText().substringAfterLast(')').trim().split(' ')
+                    val startTicks = fields[19].toLong() // field 22 of the line, counted after the command name
+                    result.success(SystemClock.elapsedRealtime() - startTicks * 10)
+                }
+                else -> {
+                    val extras = intent?.extras
+                    result.success(mapOf(
+                        "BENCH_AUTORUN" to extras?.getString("BENCH_AUTORUN"),
+                        "BENCH_ROWS" to extras?.getString("BENCH_ROWS"),
+                    ))
+                }
+            }
         }
     }
 }
