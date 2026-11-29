@@ -20,7 +20,7 @@ class RowPalette {
 
 /// Line height as a multiple of the font size: DrawnUI's labels (ascent + descent of the font, no extra line gap),
 /// so the row is as tall as in the DrawnUI lists (80 points with its 8-point gap).
-const _lineHeight = 1.16;
+const _lineHeight = 1.165;
 
 class RichRow extends StatelessWidget {
   final BenchmarkItem item;
