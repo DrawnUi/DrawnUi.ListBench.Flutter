@@ -1,5 +1,7 @@
 // Flutter twin of DrawnUi.ListBench: the same 10k rich-row list, the same runs and the same LISTBENCH log lines,
 // so its numbers sit next to the DrawnUI and CollectionView ones from the same phone.
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -39,6 +41,8 @@ class ListBenchApp extends StatelessWidget {
       darkTheme: theme(Brightness.dark),
       // the phone runs in its dark theme; in the browser, as the DrawnUI twin, always dark
       themeMode: kIsWeb ? ThemeMode.dark : ThemeMode.system,
+      // lists also scroll by dragging with the mouse, as the DrawnUI twin's (Flutter's default leaves the mouse out)
+      scrollBehavior: const MaterialScrollBehavior().copyWith(dragDevices: PointerDeviceKind.values.toSet()),
       home: switch (mode) {
         'list' => ListPage(uneven: uneven, autorun: true),
         // the list with one cold run and no protocol: to look at it and to time the start
