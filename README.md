@@ -1,28 +1,65 @@
-# ListBench Flutter
+# DrawnUi.ListBench.Flutter
 
-Flutter twin of [DrawnUi.ListBench](../DrawnUi.ListBench): the same 10,000-row list, the same data, the same row and the same measurements, so Flutter's numbers sit next to the DrawnUI and MAUI CollectionView numbers from the same phone.
+10,000-row recycled list on Android, built with Flutter. It's one of three twin apps that run the same benchmark:
 
-## Same as the .NET bench
+| App | Built with | Repo |
+|---|---|---|
+| Flutter | Flutter 3.50 `ListView.builder` | this repo |
+| DrawnUI for Rust | `drawnui` crate, Skia, Vulkan | [DrawnUi.ListBench.Rust](https://github.com/taublast/DrawnUi.ListBench.Rust) |
+| .NET MAUI | DrawnUI for .NET list and MAUI `CollectionView` in one app | [DrawnUi.ListBench](https://github.com/taublast/DrawnUi.ListBench) |
 
-- **Data**: the seeded generator of the bench (`.NET Random(42)` ported, byte-identical JSON, checked by `test/data_test.dart`), the same four timed phases (JSON, LINQ, Dates, Bind), logged as `LISTBENCH result`.
-- **Row**: avatar with initials, name, email, two tag pills, score pill, department, status dot; the same sizes, paddings and colors. Uneven rows add the 1 to 4 line bio.
-- **Even rows**: `ListView.builder` with `prototypeItem` (every row has the height of the first, like DrawnUI `MeasureFirst`). **Uneven rows**: every row measured as it comes.
-- **List protocol**: 1 cold + 14 warm runs, then one scroll of 20,000 points at constant speed over 5 seconds, moved once per frame.
-- **Load more**: 50-row pages, next page asked 20 rows before the end, 800 ms simulated network, 12 s of real flings sent by adb.
+All three use same data, same row design and size, same menu and header, same Roboto font from the phone, and same measurements.
+
+## Results
+
+Blackview BV8800 (90 Hz screen), Android, Release builds, 3 runs each. Lower is better.
+
+| | DrawnUI for Rust | Flutter |
+|---|---|---|
+| **General** | | |
+| App start: tap on icon to first content (screen recordings) | 0.20–0.27 s | 0.31–0.33 s |
+| Frames drawn while scrolling | every frame | every frame |
+| Endless feed: late frames in 12 s of flings | 0 | 0–2 |
+| Endless feed: waiting at list end | 0–0.2 s | 0–0.4 s |
+| **Rows of one height** | | |
+| Late frames per scroll | 0 | 5–6 |
+| Slowest 1% of frames | 11.8–12.1 ms | 17.1–20.8 ms |
+| Rows on screen after reload | 10–11 ms | 19–31 ms |
+| Memory | 224 MB | 226 MB |
+| **Rows of different heights** | | |
+| Late frames per scroll | 1 | 2–5 |
+| Slowest 1% of frames | 12.0–12.4 ms | 13.8–17.3 ms |
+| Rows on screen after reload | 9–12 ms | 13–25 ms |
+| Memory | 290 MB | 225 MB |
+
+All four lists side by side (with DrawnUI for .NET and CollectionView): [DrawnUi.ListBench](https://github.com/taublast/DrawnUi.ListBench).
+
+## What the app does
+
+- **Data**: 10,000 contact cards from a seeded generator. It's a port of .NET's `Random(42)` and produces JSON byte for byte identical to the .NET bench (`test/data_test.dart` checks it). Same four timed phases as the original: JSON, LINQ, Dates, Bind.
+- **Row**: avatar with initials, name, email, two tag pills, score pill, department and status dot. Rows of different heights add a bio of 1 to 4 lines.
+- **Rows of one height**: `ListView.builder` with `prototypeItem`, so every row gets the height of the first one. **Rows of different heights**: each row is measured as it comes.
+- **List test**: 1 cold and 14 warm loads, then one scroll of 20,000 points at constant speed over 5 seconds, moved once per frame from code.
+- **Endless feed**: 50-row pages, next page asked 20 rows before the end, 800 ms of simulated network, 12 s of real flings sent by adb.
 
 ## What is measured
 
-`LISTBENCH scroll kind=flutter`:
+Each check prints `LISTBENCH` lines to logcat (tag `flutter`):
 
-- `frames / median / p95 / p99 / max / long`: gaps between frames on the UI clock (as the bench counts the native list on Choreographer);
-- `render: frames / median / p95 / p99 / long`: gaps between frames the raster thread finished (as the bench counts DrawnUI on its render thread), with `busy` (vsync to raster end), `build` (UI thread: build, layout, paint) and `raster` times;
-- `long` = frames over 1.5x the median frame; `ws` = resident memory; `rowBuilds` = rows built during the scroll; `reload` = bind to the first frame with rows.
+- `LISTBENCH scroll kind=flutter`:
+  - `frames`, `median`, `p95`, `p99`, `max`: gaps between frames on the UI clock;
+  - `render: ...`: gaps between frames the raster thread finished, with `busy` (vsync to raster end), `build` (UI thread: build, layout, paint) and `raster` times;
+  - `long`: late frames, over 1.5 times the median frame;
+  - `ws`: resident memory;
+  - `rowBuilds`: rows built during the scroll;
+  - `reload`: from binding the new items to the first frame that shows rows.
+- `LISTBENCH longframes`: each late frame, which side took the time (`build` or `raster`) and how many rows were built in it.
 
-`LISTBENCH longframes`: each long frame, which side took the time (`build` or `raster`) and how many rows were built in it.
+App start is read from screen recordings, frame by frame: from the tap on the icon to the first frame with content. The app was not on its first run after install.
 
-Flutter builds rows on the UI thread before the frame, so it never shows blank rows.
+## Build and run
 
-## Run
+You need Flutter 3.50 with the Android toolchain (`flutter doctor`). Gradle installs the NDK the project pins if it is missing. Every dependency comes from pub.dev.
 
 ```
 flutter build apk --release
@@ -33,5 +70,11 @@ adb logcat | grep LISTBENCH
 
 - `BENCH_AUTORUN`: `list` or `loadmore`
 - `BENCH_ROWS`: `even` (default) or `uneven`
+- Without extras the app opens a menu of the four lists.
+- `dev/run-all.sh [rounds] [list|loadmore]` runs all four checks and prints the result lines.
 
-`dev/run-all.sh` runs all four checks. Without extras the app opens a menu of the four lists.
+## Links
+
+- DrawnUI for Rust: [repo](https://github.com/DrawnUi/DrawnUi.Rust), [crate](https://crates.io/crates/drawnui), [demo in your browser](https://hellorust.drawnui.net)
+- DrawnUI for .NET: [drawnui.net](https://drawnui.net)
+- Data generator and row design: "Virtual list (10k items)" page of the [HorusStudio Material Design Controls](https://github.com/HorusSoftwareUY/Maui.MaterialDesignControls) sample by Seba Cabrera
