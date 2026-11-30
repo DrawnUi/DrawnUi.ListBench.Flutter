@@ -79,7 +79,7 @@ class _Menu extends StatelessWidget {
           Column(
             spacing: 10,
             children: [
-              entry('Even rows', 'Every row one height', Icons.view_agenda_outlined,
+              entry('Even rows', 'Every row same height', Icons.view_agenda_outlined,
                   () => const ListPage(uneven: false)),
               entry('Uneven rows', 'A bio of 1 to 4 lines', Icons.notes, () => const ListPage(uneven: true)),
               entry('Load more', 'Endless feed, 50-row pages', Icons.dynamic_feed_outlined,
