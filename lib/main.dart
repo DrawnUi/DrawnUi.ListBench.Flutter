@@ -32,7 +32,7 @@ class ListBenchApp extends StatelessWidget {
     final mode = BenchAutoRun.mode;
     final uneven = BenchAutoRun.uneven;
     return MaterialApp(
-      title: 'ListBench Flutter',
+      title: 'List Benchmarks',
       debugShowCheckedModeBanner: false,
       theme: theme(Brightness.light),
       darkTheme: theme(Brightness.dark),
