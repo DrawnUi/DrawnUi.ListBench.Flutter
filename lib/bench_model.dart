@@ -59,8 +59,11 @@ class BenchModel extends ChangeNotifier {
   static double lastRowsMs = 0;
 
   // static, so the isolate closures capture nothing of the model (listeners are not sendable)
-  static Future<String> _buildJson() => Isolate.run(() => buildJson(itemCount));
-  static Future<PhasesResult> _runPhases(String json) => Isolate.run(() => runPhases(json));
+  // the browser has no isolates: there the phases run on the main thread
+  static Future<String> _buildJson() =>
+      kIsWeb ? Future(() => buildJson(itemCount)) : Isolate.run(() => buildJson(itemCount));
+  static Future<PhasesResult> _runPhases(String json) =>
+      kIsWeb ? Future(() => runPhases(json)) : Isolate.run(() => runPhases(json));
 
   /// Presentation only: the total counts up over 420 ms (ease-out cubic), as the bench's reveal.
   Future<void> _reveal(int total) async {

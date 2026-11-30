@@ -1,5 +1,6 @@
 // The rich row of DrawnUi.ListBench (RowTemplates.xaml RichRowTemplate / UnevenRowTemplate, RichRowCell.cs):
 // avatar with initials, name, email, optional bio, two tag pills, score pill, department, status dot.
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import 'data.dart';
@@ -14,8 +15,9 @@ class RowPalette {
   static const dark = RowPalette(Color(0xFF36343B), Colors.white, Color(0xFF4A4458), Color(0xFFE8DEF8),
       Color(0xFF141218), Color(0xFF2B2930));
 
+  // in the browser always dark, as the app's theme there (and the DrawnUI twin)
   static RowPalette of(BuildContext context) =>
-      MediaQuery.platformBrightnessOf(context) == Brightness.dark ? dark : light;
+      kIsWeb || MediaQuery.platformBrightnessOf(context) == Brightness.dark ? dark : light;
 }
 
 /// Line height as a multiple of the font size: DrawnUI's labels (ascent + descent of the font, no extra line gap),

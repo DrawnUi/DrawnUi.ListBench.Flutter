@@ -7,6 +7,7 @@ import 'dart:developer' show Timeline;
 import 'dart:io' show ProcessInfo;
 import 'dart:ui' show FramePhase, FrameTiming;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -26,7 +27,9 @@ class Probe {
 
   static void log(String line) => print('LISTBENCH $line'); // ignore: avoid_print
 
-  static int now() => Timeline.now; // same monotonic clock as the engine's frame timestamps
+  // same monotonic clock as the engine's frame timestamps; the browser build reports no frame timings, there a stopwatch
+  static final _web = Stopwatch()..start();
+  static int now() => kIsWeb ? _web.elapsedMicroseconds : Timeline.now;
 
   static double _ms(int fromUs, int toUs) => (toUs - fromUs) / 1000.0;
 
@@ -60,6 +63,15 @@ class Probe {
   /// Milliseconds from [bindStart] to the end of the first frame built after it (raster done, on screen next vsync).
   static Future<double> msUntilRows(int bindStart) {
     final c = Completer<double>();
+    if (kIsWeb) {
+      // no frame timings in the browser: the start of the frame after the one that built the rows, as the DrawnUI twin
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        SchedulerBinding.instance.scheduleFrameCallback((_) => c.complete(_ms(bindStart, now())));
+        SchedulerBinding.instance.scheduleFrame();
+      });
+      SchedulerBinding.instance.scheduleFrame();
+      return c.future;
+    }
     _rowsWaiters.add((bindStart, c));
     _keepFramesComing(() => c.isCompleted);
     return c.future;
@@ -79,6 +91,7 @@ class Probe {
   }
 
   static Future<void> _timingsUntil(int us) {
+    if (kIsWeb) return Future.value(); // the browser build reports no frame timings
     final c = Completer<void>();
     bool covered() => _timings.isNotEmpty && _timings.last.timestampInMicroseconds(FramePhase.vsyncStart) >= us;
     void check(List<FrameTiming> _) {
@@ -93,7 +106,8 @@ class Probe {
     return c.future.whenComplete(() => SchedulerBinding.instance.removeTimingsCallback(check));
   }
 
-  static String memory() => 'ws=${(ProcessInfo.currentRss / 1048576).toStringAsFixed(1)}MB';
+  // the browser gives a page no process memory reading (as the DrawnUI twin's web build: ws=?)
+  static String memory() => kIsWeb ? 'ws=?' : 'ws=${(ProcessInfo.currentRss / 1048576).toStringAsFixed(1)}MB';
 
   static double _at(List<double> sorted, double q) => sorted[((q * sorted.length).toInt()).clamp(0, sorted.length - 1)];
   static String _f(double v) => v.toStringAsFixed(1);
@@ -244,6 +258,13 @@ class BenchAutoRun {
   static const humanPause = Duration(milliseconds: 1200);
 
   static Future<void> read() async {
+    if (kIsWeb) {
+      // in the browser: ?bench=list|loadmore|view&rows=even|uneven, as the DrawnUI twin's web page
+      final q = Uri.base.queryParameters;
+      mode = q['bench'];
+      uneven = q['rows'] == 'uneven';
+      return;
+    }
     try {
       final m = await const MethodChannel('listbench/extras').invokeMapMethod<String, String?>('get');
       mode = m?['BENCH_AUTORUN'];
