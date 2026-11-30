@@ -46,7 +46,7 @@ class BenchModel extends ChangeNotifier {
 
     final total = r.total + p4;
     _runs++;
-    runLabel = _runs == 1 ? 'cold' : 'warm #$_runs';
+    runLabel = _runs == 1 ? 'to load data, cold' : 'to load data, warm #$_runs';
     phases = 'JSON ${r.json} ms · LINQ ${r.linq} ms · Dates ${r.dates} ms · Bind $p4 ms';
     final perSecond = total > 0 ? itemCount * 1000 / total : 0;
     throughput = '${_n(itemCount)} items · ${_n(perSecond.round())} items/s';
