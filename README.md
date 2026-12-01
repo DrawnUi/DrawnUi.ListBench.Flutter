@@ -8,7 +8,7 @@
 | DrawnUI for Rust | `drawnui` crate, Skia, Vulkan | [DrawnUi.ListBench.Rust](https://github.com/taublast/DrawnUi.ListBench.Rust) |
 | .NET MAUI | DrawnUI for .NET list and MAUI `CollectionView` in one app | [DrawnUi.ListBench](https://github.com/taublast/DrawnUi.ListBench) |
 
-All three use same data, same row design and size, same menu and header, same Roboto font from the phone, and same measurements.
+All three use same data, same row design and size, same menu and header, same Roboto font (from the phone on Android, shipped with the page in the browser), and same measurements.
 
 ## Results
 
@@ -34,6 +34,23 @@ Blackview BV8800 (90 Hz screen), Android, Release builds, 3 runs each.
 
 All four lists side by side (with DrawnUI for .NET and CollectionView): [DrawnUi.ListBench](https://github.com/taublast/DrawnUi.ListBench).
 
+## Results in the browser
+
+The web builds are live: [listbench.drawnui.net](https://listbench.drawnui.net) (DrawnUI for Rust), [listbenchfl.drawnui.net](https://listbenchfl.drawnui.net) (Flutter, WebAssembly) and [listbenchfljs.drawnui.net](https://listbenchfljs.drawnui.net) (Flutter, standard JavaScript build). Add `?bench=view&rows=uneven` to open a list directly.
+
+Chrome on the same BV8800, 3 runs each, DrawnUI for Rust 1.4.3:
+
+| | DrawnUI for Rust | Flutter, WebAssembly | Flutter, standard |
+|---|---|---|---|
+| App start, first visit with download<br><sub>median of 10, from a frame-by-frame recording of the page</sub> | 2.11 s | 2.58 s | 3.20 s |
+| App start, return visit | 1.18 s | 1.70 s | 1.32 s |
+| Download, compressed | 2.8 MB | 2.3 MB | 2.7 MB |
+| Rows of same height: late frames / slowest 1% | 8–12 / 18–20 ms | 11–12 / 26–35 ms | 10–16 / 24–27 ms |
+| Rows of different heights: late frames / slowest 1% | 6–15 / 17–22 ms | 13–15 / 22–27 ms | 9–24 / 20–29 ms |
+| Endless feed, same height: late frames / waiting at list end | 7–14 / 0.8 s | 26–31 / 2.0–2.3 s | 60–64 / 2.3 s |
+| Endless feed, different heights: late frames / waiting | 21–30 / 0 s | 31–59 / 0.3 s | 60–76 / 0.3–0.4 s |
+
+On a desktop PC all three draw every frame; app start there was 0.22 s, 0.35 s and 0.48 s.
 ## What the app does
 
 - **Data**: 10,000 contact cards from a seeded generator. It's a port of .NET's `Random(42)` and produces JSON byte for byte identical to the .NET bench (`test/data_test.dart` checks it). Same four timed phases as the original: JSON, LINQ, Dates, Bind.
@@ -72,6 +89,15 @@ adb logcat | grep LISTBENCH
 - `BENCH_ROWS`: `even` (default) or `uneven`
 - Without extras the app opens a menu of the four lists.
 - `dev/run-all.sh [rounds] [list|loadmore]` runs all four checks and prints the result lines.
+
+## In the browser
+
+```
+flutter build web --release --wasm --no-web-resources-cdn -o build/web-wasm   # WebAssembly build
+flutter build web --release --no-web-resources-cdn -o build/web-js            # standard build (app code in JavaScript)
+```
+
+Serve the folder over http (`web/_headers` holds the response headers the sites use). In the browser the app is always dark, prepares its data on the main thread and also scrolls by dragging with the mouse. Checks run from the page address: `?bench=list|loadmore|view&rows=even|uneven`, results in the browser console.
 
 ## Links
 
