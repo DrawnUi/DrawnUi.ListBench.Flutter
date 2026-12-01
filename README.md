@@ -90,7 +90,7 @@ adb logcat | grep LISTBENCH
 - Without extras the app opens a menu of the four lists.
 - `dev/run-all.sh [rounds] [list|loadmore]` runs all four checks and prints the result lines.
 
-## In the browser
+## Build for the browser
 
 ```
 flutter build web --release --wasm --no-web-resources-cdn -o build/web-wasm   # WebAssembly build
