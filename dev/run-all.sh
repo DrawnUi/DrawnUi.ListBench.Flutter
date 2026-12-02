@@ -1,7 +1,14 @@
 #!/bin/sh
 # Runs every check on the Android phone adb sees, one cold launch per check, and prints the result lines.
 # Same protocol and the same flings as dev/run-all.sh of DrawnUi.ListBench, so the numbers compare.
+# Diagnostics: the app's own frame clock, allocations and long-frame report (BENCH_DIAG). The scored numbers come
+# from dev/measure.sh of DrawnUi.ListBench, which reads the frames the phone presented, for all the twin apps at once;
+# it also installs the fling helper used here (one process feeds all 16 flings).
 set -e
+# Do Not Disturb while measuring (no notification over the app); the phone's own setting comes back at the end
+ZEN=$(adb shell settings get global zen_mode | tr -d '')
+trap 'case "$ZEN" in 1) z=priority;; 2) z=none;; 3) z=alarms;; *) z=off;; esac; adb shell cmd notification set_dnd $z' EXIT
+adb shell cmd notification set_dnd on
 P=com.drawnui.listbench_flutter
 A=$P/.MainActivity
 
@@ -15,11 +22,11 @@ check() { # mode rows
   : > $LOG
   adb logcat -s flutter:I > $LOG &
   LOGPID=$!
-  adb shell am start -n $A -e BENCH_AUTORUN "$1" -e BENCH_ROWS "$2" >/dev/null
+  adb shell am start -n $A -e BENCH_AUTORUN "$1" -e BENCH_ROWS "$2" -e BENCH_DIAG 1 >/dev/null
   case "$1" in
     loadmore)
       wait_for "LISTBENCH scroll ready" 60
-      for i in $(seq 1 16); do adb shell input swipe 540 1900 540 500 100; sleep 0.45; done
+      adb shell CLASSPATH=/data/local/tmp/listbench-fling.dex app_process / Fling 16 750 540 1900 500 100 >/dev/null
       wait_for "LISTBENCH autorun done" 30 ;;
     *) wait_for "LISTBENCH autorun done" 300 ;;
   esac

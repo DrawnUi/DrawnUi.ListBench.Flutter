@@ -59,6 +59,7 @@ class _LoadMorePageState extends State<LoadMorePage> {
     if (_loading || _all.isEmpty || _shown.length >= _all.length) return;
     Probe.log('loadmore asked at=${((Probe.now() - _watchStart) / 1000).toStringAsFixed(0)} rows=${_shown.length}');
     _loading = true;
+    Probe.checkEnd();
     await Future.delayed(LoadMorePage.networkWait);
     if (!mounted) return;
     setState(() {
@@ -67,18 +68,26 @@ class _LoadMorePageState extends State<LoadMorePage> {
       _status = '${_shown.length} rows, $_pages pages loaded';
     });
     _loading = false;
+    // the extent grew: the list is no longer at its end once this frame is laid out
+    WidgetsBinding.instance.addPostFrameCallback((_) => Probe.checkEnd());
   }
 
-  bool _atEnd() => _scroll.hasClients && _scroll.position.pixels >= _scroll.position.maxScrollExtent - 1;
+  // at its end (scrolled as far as it goes) while the next page is on its way, as in every twin app
+  bool _atEnd() => _loading && _scroll.hasClients && _scroll.position.pixels >= _scroll.position.maxScrollExtent - 1;
 
   Future<void> _autoRun() async {
     await Future.delayed(const Duration(seconds: 3));
     _watchStart = Probe.now();
     // the host starts its flings on this line
     Probe.log('scroll ready kind=flutter');
-    final frames = await Probe.watch(LoadMorePage.watchSeconds, _atEnd);
-    Probe.log('loadmore kind=flutter $frames rows=${_shown.length} pages=$_pages');
-    Probe.log('longframes ${Probe.longFrameReport()}');
+    if (BenchAutoRun.diag) {
+      final frames = await Probe.watch(LoadMorePage.watchSeconds, _atEnd);
+      Probe.log('loadmore kind=flutter $frames rows=${_shown.length} pages=$_pages');
+      Probe.log('longframes ${Probe.longFrameReport()}');
+    } else {
+      await Probe.watchMarks(LoadMorePage.watchSeconds, _scroll, _atEnd);
+      Probe.log('loadmore kind=flutter rows=${_shown.length} pages=$_pages');
+    }
     Probe.log('autorun done');
   }
 

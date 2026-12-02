@@ -47,7 +47,7 @@ class _ListPageState extends State<ListPage> {
     await Future.delayed(const Duration(seconds: 2));
     final frames = await Probe.scroll(_scroll);
     Probe.log('scroll kind=flutter $frames reload=${BenchModel.lastRowsMs.toStringAsFixed(1)}');
-    Probe.log('longframes ${Probe.longFrameReport()}');
+    if (BenchAutoRun.diag) Probe.log('longframes ${Probe.longFrameReport()}');
     Probe.log('autorun done');
   }
 

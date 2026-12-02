@@ -35,14 +35,21 @@ class BenchModel extends ChangeNotifier {
 
     // phase 4: bind on the UI thread
     bindStart = Probe.now();
+    final bindNs = Probe.nowNs();
     final sw = Stopwatch()..start();
     items = r.items;
     notifyListeners();
     final p4 = sw.elapsedMilliseconds;
-    Probe.msUntilRows(bindStart).then((ms) {
-      Probe.log('rows kind=flutter run=$_runs ms=${ms.toStringAsFixed(1)} ${Probe.memory()}');
-      lastRowsMs = ms;
-    });
+    // the host takes the first frame presented from the one that builds the rows on
+    final run = ' run=${_runs + 1}';
+    Probe.mark('bind', bindNs, run);
+    Probe.markNextFrame('rows', run);
+    if (BenchAutoRun.diag) {
+      Probe.msUntilRows(bindStart).then((ms) {
+        Probe.log('rows kind=flutter run=$_runs ms=${ms.toStringAsFixed(1)} ${Probe.memory()}');
+        lastRowsMs = ms;
+      });
+    }
 
     final total = r.total + p4;
     _runs++;

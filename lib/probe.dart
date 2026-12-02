@@ -27,14 +27,28 @@ class Probe {
 
   static void log(String line) => print('LISTBENCH $line'); // ignore: avoid_print
 
+  /// Time of a mark in ns: CLOCK_MONOTONIC on Android (the clock of SurfaceFlinger's present times, which the host
+  /// reads), the wall clock in the browser (the host maps it to the phone's monotonic clock).
+  static int nowNs() => kIsWeb ? DateTime.now().microsecondsSinceEpoch * 1000 : Timeline.now * 1000;
+
+  /// A moment the host lines up with the presented frames (dev/measure.sh of DrawnUi.ListBench).
+  static void mark(String name, int ns, [String extra = '']) => log('mark $name t=$ns$extra');
+
+  /// Marks the frame that builds what the caller just changed: its start (the engine's vsync time, monotonic).
+  static void markNextFrame(String name, [String extra = '']) {
+    SchedulerBinding.instance.addPostFrameCallback((_) => mark(name,
+        kIsWeb ? nowNs() : SchedulerBinding.instance.currentSystemFrameTimeStamp.inMicroseconds * 1000, extra));
+  }
+
   // same monotonic clock as the engine's frame timestamps; the browser build reports no frame timings, there a stopwatch
   static final _web = Stopwatch()..start();
   static int now() => kIsWeb ? _web.elapsedMicroseconds : Timeline.now;
 
   static double _ms(int fromUs, int toUs) => (toUs - fromUs) / 1000.0;
 
+  /// In-app diagnostics (frame timings, extra frames, long-frame report): off in scored runs.
   static void start() {
-    if (_started) return;
+    if (_started || !BenchAutoRun.diag) return;
     _started = true;
     SchedulerBinding.instance.addTimingsCallback(_onTimings);
     SchedulerBinding.instance.addPersistentFrameCallback((_) {
@@ -181,6 +195,7 @@ class Probe {
       final t = now();
       if (start == 0) {
         start = last = t;
+        mark('scroll-start', nowNs());
       } else {
         gaps.add(_ms(last, t));
         last = t;
@@ -190,6 +205,7 @@ class Probe {
       if (progress < 1) {
         SchedulerBinding.instance.scheduleFrameCallback(tick);
       } else {
+        mark('scroll-end', nowNs());
         done.complete();
       }
     }
@@ -199,6 +215,7 @@ class Probe {
     await done.future;
     final end = now();
     final built = rowBuilds - rows0;
+    if (!BenchAutoRun.diag) return 'rowBuilds=$built';
     await _timingsUntil(end);
     final (render, report) = _renderReport(start, end);
     _lastLongReport = report;
@@ -208,7 +225,32 @@ class Probe {
   static String _lastLongReport = '';
   static String longFrameReport() => _lastLongReport;
 
-  /// Frames over [seconds] of whatever moves the list (flings from the host), with [atEnd] time.
+  /// [seconds] of whatever moves the list (flings from the host), with no frame asked for: marks when the list moves
+  /// (its scroll activity, as the other apps' scroll state) and when it sits at its end. [atEnd] is checked again by
+  /// the caller when a page arrives (the extent grows).
+  static Future<void> watchMarks(double seconds, ScrollController controller, bool Function() atEnd) async {
+    final position = controller.position;
+    var wasAtEnd = false;
+    void moving() => mark(position.isScrollingNotifier.value ? 'move-on' : 'move-off', nowNs());
+    checkEnd = () {
+      final end = atEnd();
+      if (end != wasAtEnd) mark(end ? 'end-on' : 'end-off', nowNs());
+      wasAtEnd = end;
+    };
+    mark('watch-start', nowNs());
+    position.isScrollingNotifier.addListener(moving);
+    controller.addListener(checkEnd);
+    await Future.delayed(Duration(milliseconds: (seconds * 1000).round()));
+    mark('watch-end', nowNs());
+    position.isScrollingNotifier.removeListener(moving);
+    controller.removeListener(checkEnd);
+    checkEnd = () {};
+  }
+
+  static void Function() checkEnd = () {};
+
+  /// Frames over [seconds] of whatever moves the list (flings from the host), with [atEnd] time. Diagnostics only:
+  /// it asks for a frame at every vsync.
   static Future<String> watch(double seconds, bool Function() atEnd) async {
     final done = Completer<void>();
     final gaps = <double>[];
@@ -251,6 +293,9 @@ class BenchAutoRun {
   static String? mode;
   static bool uneven = false;
 
+  /// BENCH_DIAG=1 (browser: ?diag=1): in-app diagnostics on.
+  static bool diag = false;
+
   /// Warm runs after the cold one, the protocol of the original benchmark (15 total).
   static const listWarmRuns = 14;
 
@@ -263,12 +308,14 @@ class BenchAutoRun {
       final q = Uri.base.queryParameters;
       mode = q['bench'];
       uneven = q['rows'] == 'uneven';
+      diag = q['diag'] != null;
       return;
     }
     try {
       final m = await const MethodChannel('listbench/extras').invokeMapMethod<String, String?>('get');
       mode = m?['BENCH_AUTORUN'];
       uneven = m?['BENCH_ROWS'] == 'uneven';
+      diag = m?['BENCH_DIAG'] == '1';
       if (mode == null) {
         // launched from the icon: the phone setting the DrawnUI twin reads (view,even opens the list)
         final s = await const MethodChannel('listbench/extras').invokeMethod<String>('setting') ?? '';

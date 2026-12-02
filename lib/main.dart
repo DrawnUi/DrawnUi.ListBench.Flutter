@@ -13,8 +13,8 @@ import 'row.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  Probe.start();
   await BenchAutoRun.read();
+  Probe.start();
   runApp(const ListBenchApp());
   // startup: process start to the end of the first frame (rasterized), on the boot clock (Android only)
   if (!kIsWeb) WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) async {

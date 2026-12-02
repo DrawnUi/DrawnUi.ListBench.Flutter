@@ -37,6 +37,7 @@ class MainActivity : FlutterActivity() {
                     result.success(mapOf(
                         "BENCH_AUTORUN" to extras?.getString("BENCH_AUTORUN"),
                         "BENCH_ROWS" to extras?.getString("BENCH_ROWS"),
+                        "BENCH_DIAG" to extras?.getString("BENCH_DIAG"),
                     ))
                 }
             }
